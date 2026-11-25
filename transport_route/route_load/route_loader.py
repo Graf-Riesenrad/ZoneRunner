@@ -15,6 +15,6 @@ class RouteLoader:
         routes: list[Route] = []
         for destination in person.destinations:
             start = person.address
-            route = self.route_gateway.get_routes(start, destination)
-            routes.extend(route)
+            destination_routes = self.route_gateway.get_possible_routes(start, destination)
+            routes.extend(destination_routes)
         return routes

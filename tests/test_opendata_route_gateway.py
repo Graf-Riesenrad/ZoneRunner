@@ -1,0 +1,100 @@
+import unittest
+from unittest.mock import Mock, patch
+
+import requests
+
+from api_opendata.opendata_route_gateway import OpendataRouteGateway
+from transport_route.route_load.route_gateway import RouteGatewayError
+
+
+def connection(stops):
+    endpoint = {"station": {"name": "Endpoint"}}
+    return {
+        "from": endpoint,
+        "to": endpoint,
+        "sections": [{"journey": {"passList": stops}}],
+    }
+
+
+class OpendataRouteGatewayTests(unittest.TestCase):
+    def setUp(self):
+        self.gateway = OpendataRouteGateway()
+        self.response = Mock()
+        self.request = patch.object(
+            self.gateway.session, "get", return_value=self.response
+        )
+        self.get = self.request.start()
+        self.addCleanup(self.request.stop)
+        self.addCleanup(self.gateway.session.close)
+
+    def test_requests_ten_routes_and_parses_zero_coordinate(self):
+        stop = {"station": {"name": "Stop", "coordinate": {"x": 0, "y": 8.5}}}
+        result = connection([stop])
+        result["sections"].insert(0, {"journey": None})
+        self.response.json.return_value = {"connections": [result]}
+
+        routes = self.gateway.get_possible_routes("A", "B")
+
+        self.get.assert_called_once_with(
+            self.gateway.BASE_URL,
+            params={"from": "A", "to": "B", "limit": 10},
+            timeout=15,
+        )
+        self.response.raise_for_status.assert_called_once_with()
+        self.assertEqual(routes[0].stations[0].name, "Stop")
+        self.assertEqual(routes[0].stations[0].latitude, 0.0)
+        self.assertEqual(routes[0].stations[0].longitude, 8.5)
+
+    def test_request_failures_are_translated_and_chained(self):
+        for error in (
+            requests.HTTPError("HTTP failure"),
+            requests.Timeout("timeout"),
+            requests.ConnectionError("connection failure"),
+        ):
+            with self.subTest(error=type(error).__name__):
+                self.get.reset_mock(side_effect=True)
+                self.response.raise_for_status.reset_mock(side_effect=True)
+                if isinstance(error, requests.HTTPError):
+                    self.response.raise_for_status.side_effect = error
+                else:
+                    self.get.side_effect = error
+
+                with self.assertRaises(RouteGatewayError) as caught:
+                    self.gateway.get_possible_routes("A", "B")
+                self.assertIs(caught.exception.__cause__, error)
+
+    def test_missing_station_or_coordinates_fail_instead_of_skipping(self):
+        valid_stop = {"station": {"name": "Valid", "coordinate": {"x": 47.0, "y": 8.5}}}
+        for station in (
+            None,
+            {"name": "Stop"},
+            {"name": "Stop", "coordinate": None},
+            {"name": "Stop", "coordinate": {"x": None, "y": 8.5}},
+            {"name": "Stop", "coordinate": {"x": 47.0, "y": None}},
+        ):
+            with self.subTest(station=station):
+                self.response.json.return_value = {
+                    "connections": [connection([valid_stop, {"station": station}])]
+                }
+                with self.assertRaises(RouteGatewayError):
+                    self.gateway.get_possible_routes("A", "B")
+
+    def test_invalid_json_and_missing_pass_list_fail(self):
+        with self.subTest("invalid JSON"):
+            self.response.json.side_effect = ValueError("invalid JSON")
+            with self.assertRaises(RouteGatewayError) as caught:
+                self.gateway.get_possible_routes("A", "B")
+            self.assertIsInstance(caught.exception.__cause__, ValueError)
+
+        with self.subTest("missing pass list"):
+            self.response.json.side_effect = None
+            result = connection([])
+            result["sections"][0]["journey"].pop("passList")
+            self.response.json.return_value = {"connections": [result]}
+            with self.assertRaises(RouteGatewayError) as caught:
+                self.gateway.get_possible_routes("A", "B")
+            self.assertIsInstance(caught.exception.__cause__, KeyError)
+
+
+if __name__ == "__main__":
+    unittest.main()
