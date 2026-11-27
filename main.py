@@ -1,0 +1,49 @@
+from pathlib import Path
+
+from api_opendata.opendata_route_gateway import OpendataRouteGateway
+from excel_io.excel_input_reader import ExcelInputReader
+from excel_io.excel_output_writer import ExcelOutputWriter
+from excel_io.excel_result_gateway import ExcelResultGateway
+from gpkg_zone_extraction.gpkg_zone_adapter import GpkgZoneAdapter
+from gpkg_zone_extraction.gpkg_zone_extractor import GpkgZoneExtractor
+from services.needed_zones_calculator import NeededZonesCalculator
+from services.needes_zones_workfloy import NeededZonesWorkflow
+from transport_route.route_deciding.route_picker_expensive import (
+    MostExpensiveRoutePicker,
+)
+from transport_route.route_load.route_loader import RouteLoader
+from zone_extraction.zone_assembler import ZoneAssembler
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+DEFAULT_INPUT_FILE = PROJECT_ROOT / "Input.xlsx"
+DEFAULT_OUTPUT_FILE = PROJECT_ROOT / "ZoneRunner_Auswertung.xlsx"
+DEFAULT_ZONES_FILE = PROJECT_ROOT / "gps_data" / "tarifzonen.gpkg"
+INPUT_SHEET = "Eingabe"
+
+
+def create_workflow(
+    input_file: Path = DEFAULT_INPUT_FILE,
+    output_file: Path = DEFAULT_OUTPUT_FILE,
+    zones_file: Path = DEFAULT_ZONES_FILE,
+) -> NeededZonesWorkflow:
+    input_reader = ExcelInputReader(str(input_file), INPUT_SHEET)
+    result_gateway = ExcelResultGateway(ExcelOutputWriter(str(output_file)))
+    route_loader = RouteLoader(OpendataRouteGateway())
+    zone_assembler = ZoneAssembler(
+        GpkgZoneExtractor(GpkgZoneAdapter(str(zones_file)))
+    )
+    zones_calculator = NeededZonesCalculator(
+        route_loader,
+        zone_assembler,
+        MostExpensiveRoutePicker(),
+    )
+    return NeededZonesWorkflow(input_reader, result_gateway, zones_calculator)
+
+
+def main() -> None:
+    create_workflow().run()
+
+
+if __name__ == "__main__":
+    main()

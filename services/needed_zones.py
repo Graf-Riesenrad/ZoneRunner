@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from transport_route.route_load.input_data import Person
+from transport_route.route_load.person import Person
 
 
 @dataclass
@@ -15,3 +15,4 @@ class NeededZones:
         packages_count = len(self.zone_packages)
         if destinations_count != packages_count:
             raise ValueError("The number of destinations must match the number of zone packages.")
+
