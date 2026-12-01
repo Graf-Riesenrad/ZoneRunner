@@ -8,7 +8,7 @@ from excel_io.excel_output_writer import ExcelOutputWriter
 from excel_io.excel_result_gateway import ExcelResultGateway
 from services.result_gateway import ResultGateway
 from services.needed_zones import NeededZones
-from transport_route.route_load.person import Person
+from domain.person import Person
 
 
 class ExcelOutputWriterTests(unittest.TestCase):

@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, call
 
-from transport_route.route_load.person import Person
+from domain.person import Person
 from transport_route.route_load.route import Route
 from transport_route.route_load.route_gateway import RouteGateway, RouteGatewayError
 from transport_route.route_load.route_loader import DestinationRoutes, RouteLoader

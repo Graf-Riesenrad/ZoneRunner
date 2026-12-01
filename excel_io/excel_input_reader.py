@@ -12,7 +12,7 @@ from services.input_error import (
     MissingNameError,
 )
 from services.input_reader import InputReader
-from transport_route.route_load.person import Person
+from domain.person import Person
 
 
 FIRST_DATA_ROW = 2  # row 1 is the title row

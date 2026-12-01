@@ -1,7 +1,7 @@
 from services.needed_zones import NeededZones
 from transport_route.route_deciding.route_picker import RoutePicker
 from transport_route.route_deciding.zoned_route import ZonedRoute
-from transport_route.route_load.person import Person
+from domain.person import Person
 from transport_route.route_load.route_loader import DestinationRoutes, RouteLoader
 from zone_extraction.zone_assembler import ZoneAssembler
 

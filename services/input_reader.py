@@ -2,7 +2,7 @@
 
 from abc import ABC, abstractmethod
 
-from transport_route.route_load.person import Person
+from domain.person import Person
 
 
 class InputReader(ABC):

@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from transport_route.route_load.person import Person
+from domain.person import Person
 
 
 @dataclass

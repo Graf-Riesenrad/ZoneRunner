@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 from .route_gateway import RouteGateway
 from .route import Route
-from .person import Person
+from domain.person import Person
 
 
 @dataclass

@@ -1,24 +1,40 @@
+import requests
 
+url = "https://api3.geo.admin.ch/rest/services/ech/SearchServer"
 
-import geopandas as gpd
-import pyogrio
+addresses = [
+    "Dorfstrasse 44B 8816 Hirzel",
+    "Dorfstrasse 44B Hirzel",
+    "Dorfstrasse 44 8816 Hirzel",
+    "Dorfstrasse Hirzel",
+    "Universitätstrasse 6 Zürich",
+    "Bahnhofstrasse 33 Zürich"
+]
 
-# Dateiname entsprechend anpassen
-file = "gps_data/tarifzonen.gpkg"
+for address in addresses:
 
-zones = gpd.read_file(file, layer="zvv_tarifzonen_f")
+    response = requests.get(
+        url,
+        params={
+            "searchText": address,
+            "type": "locations",
+            "origins": "address",
+            "limit": 5
+        },
+        timeout=15
+    )
 
-# Erste fünf Zeilen
-print(zones.head())
+    response.raise_for_status()
 
-# Alle Spaltennamen
-print(zones.columns.tolist())
+    results = response.json().get("results", [])
 
-# Anzahl Datensätze
-print(len(zones))
+    print(f"\nSuche: {address}")
+    print(f"Gefundene Resultate: {len(results)}")
 
-# Koordinatensystem
-print(zones.crs)
+    for result in results:
+        attrs = result["attrs"]
 
-# Geometrietypen
-print(zones.geom_type.value_counts())
+        print(
+            f"  {attrs['label']} "
+            f"({attrs['lat']}, {attrs['lon']})"
+        )

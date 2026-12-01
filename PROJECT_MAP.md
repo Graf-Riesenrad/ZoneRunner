@@ -33,13 +33,17 @@ flowchart TD
 | Area | Responsibility | Current state |
 |---|---|---|
 | `excel_io/` | Reads people and destinations and writes their zone results to Excel. | `ExcelInputReader` validates input rows; `ExcelOutputWriter` saves batches of results to a new workbook. |
-| `transport_route/route_load/` | Holds the person/route data models and loads possible routes for each destination. | `RouteLoader` delegates to `RouteGateway`; `OpendataRouteGateway` retrieves candidate routes from transport.opendata.ch. |
+| `domain/` | Holds shared domain models. | `Person` represents a person, their address, and destinations. |
+| `address_processing/` | Defines address geocoding and processing responsibilities. | `SwisstopoGeocoder` uses `SwisstopoAddressAdapter` to return address candidates; `AddressProcessor` is not yet implemented. |
+| `transport_route/route_load/` | Holds route data models and loads possible routes for each destination. | `RouteLoader` delegates to `RouteGateway`; `OpendataRouteGateway` retrieves candidate routes from transport.opendata.ch. |
 | `transport_route/route_deciding/` | Chooses a route and represents a route with its fare zones. | `MostExpensiveRoutePicker` selects the first route with the most distinct zones; it rejects an empty route list. |
 | `zone_extraction/` | Defines zone extraction and route-zone assembly responsibilities. | `ZoneExtractor` is abstract; `ZoneAssembler` collects distinct zones for each route. |
 | `services/` | Shared input errors and a result model for a person's required zones. | `NeededZonesCalculator` loads and zones candidates, then uses a picker to select one package per destination. |
 | `gpkg_zone_extraction/` | Looks up fare zones from coordinates using GeoPandas and a GeoPackage. | `GpkgZoneExtractor` adapts each station to `GpkgZoneAdapter` coordinate lookups. |
 | `gps_data/` | Local geospatial source and derived data. | Contains the fare-zone GeoPackage and other GIS files. |
 | `examples/` | Example input/output workbooks, route data, and a zone-readout text file. | `main.py` uses the example input workbook by default. |
+
+`Geocoder.search` returns all available address candidates and raises `AddressNotFoundError` if none are found. Swisstopo searches are limited to ten candidates; request and response errors propagate to the caller.
 
 ## Current route-loading change
 

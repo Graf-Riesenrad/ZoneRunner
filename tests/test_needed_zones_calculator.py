@@ -12,7 +12,7 @@ from services.needed_zones_calculator import NeededZonesCalculator
 from transport_route.route_deciding.route_picker import RoutePicker
 from transport_route.route_deciding.route_picker_expensive import MostExpensiveRoutePicker
 from transport_route.route_deciding.zoned_route import ZonedRoute
-from transport_route.route_load.person import Person
+from domain.person import Person
 from transport_route.route_load.route import Route, Station
 from transport_route.route_load.route_gateway import RouteGateway, RouteGatewayError
 from transport_route.route_load.route_loader import DestinationRoutes, RouteLoader
