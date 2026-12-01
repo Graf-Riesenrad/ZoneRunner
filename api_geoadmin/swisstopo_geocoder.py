@@ -1,6 +1,6 @@
 
 from address_processing.geocoder import AddressNotFoundError, Geocoder
-from transport_route.route_load.geocoded_address import GeocodedAddress
+from domain.geocoded_address import GeocodedAddress
 
 from .swisstopo_address_adapter import SwisstopoAddressAdapter
 

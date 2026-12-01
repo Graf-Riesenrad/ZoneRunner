@@ -3,7 +3,7 @@ import re
 
 import requests
 
-from transport_route.route_load.geocoded_address import GeocodedAddress
+from domain.geocoded_address import GeocodedAddress
 
 
 class SwisstopoAddressAdapter:

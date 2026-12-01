@@ -2,7 +2,7 @@
 from abc import ABC
 from abc import abstractmethod
 
-from transport_route.route_load.geocoded_address import GeocodedAddress
+from domain.geocoded_address import GeocodedAddress
 
 
 class AddressNotFoundError(LookupError):

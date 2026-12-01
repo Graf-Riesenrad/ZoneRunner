@@ -6,7 +6,7 @@ import requests
 from address_processing.geocoder import AddressNotFoundError, Geocoder
 from api_geoadmin.swisstopo_address_adapter import SwisstopoAddressAdapter
 from api_geoadmin.swisstopo_geocoder import SwisstopoGeocoder
-from transport_route.route_load.geocoded_address import GeocodedAddress
+from domain.geocoded_address import GeocodedAddress
 
 
 class SwisstopoGeocoderTests(unittest.TestCase):

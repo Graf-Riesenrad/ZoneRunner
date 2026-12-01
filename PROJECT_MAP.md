@@ -33,8 +33,9 @@ flowchart TD
 | Area | Responsibility | Current state |
 |---|---|---|
 | `excel_io/` | Reads people and destinations and writes their zone results to Excel. | `ExcelInputReader` validates input rows; `ExcelOutputWriter` saves batches of results to a new workbook. |
-| `domain/` | Holds shared domain models. | `Person` represents a person, their address, and destinations. |
-| `address_processing/` | Defines address geocoding and processing responsibilities. | `SwisstopoGeocoder` uses `SwisstopoAddressAdapter` to return address candidates; `AddressProcessor` is not yet implemented. |
+| `domain/` | Holds shared domain models. | `Person` contains input addresses; `GeocodedPerson` contains `GeocodedAddress` values. |
+| `address_processing/` | Defines address geocoding and processing responsibilities. | `AddressProcessor` converts a person to a geocoded person using a geocoder and address decider. |
+| `ui/` | Provides user-interaction implementations. | `ConsoleAddressDecider` prompts for a candidate or cancellation. |
 | `transport_route/route_load/` | Holds route data models and loads possible routes for each destination. | `RouteLoader` delegates to `RouteGateway`; `OpendataRouteGateway` retrieves candidate routes from transport.opendata.ch. |
 | `transport_route/route_deciding/` | Chooses a route and represents a route with its fare zones. | `MostExpensiveRoutePicker` selects the first route with the most distinct zones; it rejects an empty route list. |
 | `zone_extraction/` | Defines zone extraction and route-zone assembly responsibilities. | `ZoneExtractor` is abstract; `ZoneAssembler` collects distinct zones for each route. |
@@ -44,6 +45,9 @@ flowchart TD
 | `examples/` | Example input/output workbooks, route data, and a zone-readout text file. | `main.py` uses the example input workbook by default. |
 
 `Geocoder.search` returns all available address candidates and raises `AddressNotFoundError` if none are found. Swisstopo searches are limited to ten candidates; request and response errors propagate to the caller.
+
+`AddressProcessor` uses a single candidate directly and asks `AddressDecider` to choose when there are multiple candidates. The decider must return a supplied candidate or raise `AddressSelectionCancelled` if the user cancels. Address processing is not yet connected to the workflow.
+`ConsoleAddressDecider` accepts a candidate number or `q`; EOF and Ctrl+C also cancel the selection.
 
 ## Current route-loading change
 
