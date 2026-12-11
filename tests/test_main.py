@@ -16,6 +16,11 @@ class CreateWorkflowTests(unittest.TestCase):
             "ExcelResultGateway",
             "OpendataRouteGateway",
             "RouteLoader",
+            "SwisstopoAddressAdapter",
+            "SwisstopoGeocoder",
+            "ConsoleAddressDecider",
+            "AddressProcessor",
+            "PersonRouteService",
             "GpkgZoneAdapter",
             "GpkgZoneExtractor",
             "ZoneAssembler",
@@ -34,6 +39,17 @@ class CreateWorkflowTests(unittest.TestCase):
         mocks["RouteLoader"].assert_called_once_with(
             mocks["OpendataRouteGateway"].return_value
         )
+        mocks["SwisstopoGeocoder"].assert_called_once_with(
+            mocks["SwisstopoAddressAdapter"].return_value
+        )
+        mocks["AddressProcessor"].assert_called_once_with(
+            mocks["SwisstopoGeocoder"].return_value,
+            mocks["ConsoleAddressDecider"].return_value,
+        )
+        mocks["PersonRouteService"].assert_called_once_with(
+            mocks["AddressProcessor"].return_value,
+            mocks["RouteLoader"].return_value,
+        )
         mocks["GpkgZoneAdapter"].assert_called_once_with(str(zones_file))
         mocks["GpkgZoneExtractor"].assert_called_once_with(
             mocks["GpkgZoneAdapter"].return_value
@@ -42,7 +58,7 @@ class CreateWorkflowTests(unittest.TestCase):
             mocks["GpkgZoneExtractor"].return_value
         )
         mocks["NeededZonesCalculator"].assert_called_once_with(
-            mocks["RouteLoader"].return_value,
+            mocks["PersonRouteService"].return_value,
             mocks["ZoneAssembler"].return_value,
             mocks["MostExpensiveRoutePicker"].return_value,
         )

@@ -8,7 +8,8 @@ addresses = [
     "Dorfstrasse 44 8816 Hirzel",
     "Dorfstrasse Hirzel",
     "Universitätstrasse 6 Zürich",
-    "Bahnhofstrasse 33 Zürich"
+    "General-Werdmüller-Strasse 9 Au ZH",
+    "Seefeldstrasse 224 Zürich"
 ]
 
 for address in addresses:

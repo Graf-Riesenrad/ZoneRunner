@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from domain.geocoded_address import GeocodedAddress
+
 
 @dataclass
 class Station:
@@ -14,4 +16,10 @@ class Station:
 class Route:
     start: str
     end: str
+    stations: list[Station]
+
+@dataclass
+class GeocodedRoute:
+    start: GeocodedAddress
+    end: GeocodedAddress
     stations: list[Station]

@@ -12,7 +12,9 @@ ZoneRunner appears to be taking people and their destinations from an Excel work
 flowchart TD
     XLSX["Excel workbook"] --> Reader["ExcelInputReader"]
     Reader --> People["Person records"]
-    People --> Loader["RouteLoader"]
+    People --> PersonRoutes["PersonRouteService"]
+    PersonRoutes --> AddressProcessor["AddressProcessor"]
+    PersonRoutes --> Loader["RouteLoader"]
     Loader --> Gateway["OpendataRouteGateway"]
     Gateway --> Routes["Route candidates"]
     Routes --> Assembler["ZoneAssembler"]
@@ -46,12 +48,12 @@ flowchart TD
 
 `Geocoder.search` returns all available address candidates and raises `AddressNotFoundError` if none are found. Swisstopo searches are limited to ten candidates; request and response errors propagate to the caller.
 
-`AddressProcessor` uses a single candidate directly and asks `AddressDecider` to choose when there are multiple candidates. The decider must return a supplied candidate or raise `AddressSelectionCancelled` if the user cancels. Address processing is not yet connected to the workflow.
+`AddressProcessor` uses a single candidate directly and asks `AddressDecider` to choose when there are multiple candidates. The decider must return a supplied candidate or raise `AddressSelectionCancelled` if the user cancels. The workflow uses Swisstopo and the console decider before loading routes.
 `ConsoleAddressDecider` accepts a candidate number or `q`; EOF and Ctrl+C also cancel the selection.
 
 ## Current route-loading change
 
-`RouteLoader` asks the gateway for candidate routes from the person's address and returns one `DestinationRoutes` group per requested destination, in input order. Groups remain present when no routes are found, and repeated destinations are kept separately. Route endpoints are provider-returned names, not necessarily the requested addresses.
+`PersonRouteService` geocodes a person and uses `RouteLoader` to retrieve one `GeoDestinationRoutes` group per requested destination, in input order. Groups remain present when no routes are found, and repeated destinations are kept separately. Geocoded route endpoints retain the selected addresses.
 
 `NeededZonesCalculator` assembles zones for every candidate in each group and uses the injected `RoutePicker` to select one route per destination. It returns `NeededZones` in destination order and raises an error if a destination has no routes.
 
@@ -63,9 +65,9 @@ flowchart TD
 
 ## Runtime configuration
 
-- `main.py` wires `NeededZonesWorkflow` using `examples/ZoneRunner_Eingabe_Beispiel_v2.xlsx`, the `Eingabe` sheet, `gps_data/tarifzonen.gpkg`, and `ZoneRunner_Auswertung.xlsx` by default.
+- `main.py` wires `NeededZonesWorkflow` using `Input.xlsx`, the `Eingabe` sheet, `gps_data/tarifzonen.gpkg`, and `ZoneRunner_Auswertung.xlsx` by default.
 - The GeoPackage path is passed explicitly because `GpkgZoneAdapter`'s standalone default filename differs from the project's local dataset.
-- `OpendataRouteGateway` makes live requests to transport.opendata.ch; route retrieval therefore requires network access.
+- `SwisstopoGeocoder` and `OpendataRouteGateway` make live requests; address and route retrieval require network access. Ambiguous addresses prompt for a console selection.
 
 ## Working-tree reminder
 

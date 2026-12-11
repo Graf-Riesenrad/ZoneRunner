@@ -1,5 +1,8 @@
 from pathlib import Path
 
+from address_processing.address_processor import AddressProcessor
+from api_geoadmin.swisstopo_address_adapter import SwisstopoAddressAdapter
+from api_geoadmin.swisstopo_geocoder import SwisstopoGeocoder
 from api_opendata.opendata_route_gateway import OpendataRouteGateway
 from excel_io.excel_input_reader import ExcelInputReader
 from excel_io.excel_output_writer import ExcelOutputWriter
@@ -8,10 +11,12 @@ from gpkg_zone_extraction.gpkg_zone_adapter import GpkgZoneAdapter
 from gpkg_zone_extraction.gpkg_zone_extractor import GpkgZoneExtractor
 from services.needed_zones_calculator import NeededZonesCalculator
 from services.needes_zones_workfloy import NeededZonesWorkflow
+from services.person_route_service import PersonRouteService
 from transport_route.route_deciding.route_picker_expensive import (
     MostExpensiveRoutePicker,
 )
 from transport_route.route_load.route_loader import RouteLoader
+from ui.console_address_decider import ConsoleAddressDecider
 from zone_extraction.zone_assembler import ZoneAssembler
 
 
@@ -30,11 +35,15 @@ def create_workflow(
     input_reader = ExcelInputReader(str(input_file), INPUT_SHEET)
     result_gateway = ExcelResultGateway(ExcelOutputWriter(str(output_file)))
     route_loader = RouteLoader(OpendataRouteGateway())
+    address_processor = AddressProcessor(
+        SwisstopoGeocoder(SwisstopoAddressAdapter()), ConsoleAddressDecider()
+    )
+    person_route_service = PersonRouteService(address_processor, route_loader)
     zone_assembler = ZoneAssembler(
         GpkgZoneExtractor(GpkgZoneAdapter(str(zones_file)))
     )
     zones_calculator = NeededZonesCalculator(
-        route_loader,
+        person_route_service,
         zone_assembler,
         MostExpensiveRoutePicker(),
     )

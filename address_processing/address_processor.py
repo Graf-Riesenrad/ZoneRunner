@@ -14,13 +14,15 @@ class AddressProcessor:
 
     def process_person(self, person: Person) -> GeocodedPerson:
         geocoded_home_address = self.process_address(person.name, person.address)
-        geocoded_destination = []
+        geocoded_destinations = []
         for destination in person.destinations:
-            geocoded_destination.append(self.process_address(person.name, destination))
+            geocoded_destination = self.process_address(person.name, destination)
+            geocoded_destinations.append(geocoded_destination)
+
         return GeocodedPerson(
             name=person.name,
             address=geocoded_home_address,
-            destinations=geocoded_destination,
+            destinations=geocoded_destinations,
         )
 
     def process_address(self, person_name: str, address: str) -> GeocodedAddress:

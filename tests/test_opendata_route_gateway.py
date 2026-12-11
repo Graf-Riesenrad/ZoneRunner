@@ -4,6 +4,8 @@ from unittest.mock import Mock, patch
 import requests
 
 from api_opendata.opendata_route_gateway import OpendataRouteGateway
+from domain.geocoded_address import GeocodedAddress
+from transport_route.route_load.route import GeocodedRoute, Station
 from transport_route.route_load.route_gateway import RouteGatewayError
 
 
@@ -94,6 +96,43 @@ class OpendataRouteGatewayTests(unittest.TestCase):
             with self.assertRaises(RouteGatewayError) as caught:
                 self.gateway.get_possible_routes("A", "B")
             self.assertIsInstance(caught.exception.__cause__, KeyError)
+
+    def test_geo_routes_use_coordinates_and_keep_requested_addresses(self):
+        start = GeocodedAddress("Home", 0.0, 8.5)
+        destination = GeocodedAddress("Work", 47.2, 8.6)
+        stop = {"station": {"name": "Stop", "coordinate": {"x": 47.0, "y": 8.5}}}
+        self.response.json.return_value = {"connections": [connection([stop]), connection([])]}
+
+        routes = self.gateway.get_possible_geo_routes(start, destination)
+
+        self.get.assert_called_once_with(
+            self.gateway.BASE_URL,
+            params={"from": "0.0,8.5", "to": "47.2,8.6", "limit": 10},
+            timeout=15,
+        )
+        self.assertEqual(routes, [
+            GeocodedRoute(start, destination, [Station("Stop", 47.0, 8.5)]),
+            GeocodedRoute(start, destination, []),
+        ])
+        self.assertIs(routes[0].start, start)
+        self.assertIs(routes[0].end, destination)
+
+    def test_geo_routes_propagate_empty_results_and_gateway_errors(self):
+        start = GeocodedAddress("Home", 47.0, 8.0)
+        destination = GeocodedAddress("Work", 47.1, 8.1)
+        self.response.json.return_value = {"connections": []}
+        self.assertEqual(self.gateway.get_possible_geo_routes(start, destination), [])
+
+        error = requests.Timeout("timeout")
+        self.get.side_effect = error
+        with self.assertRaises(RouteGatewayError) as caught:
+            self.gateway.get_possible_geo_routes(start, destination)
+        self.assertIs(caught.exception.__cause__, error)
+
+        self.get.side_effect = None
+        self.response.json.return_value = {"connections": [connection([{"station": None}])]}
+        with self.assertRaises(RouteGatewayError):
+            self.gateway.get_possible_geo_routes(start, destination)
 
 
 if __name__ == "__main__":

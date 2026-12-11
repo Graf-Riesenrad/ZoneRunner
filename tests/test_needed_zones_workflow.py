@@ -5,16 +5,21 @@ from unittest.mock import call, create_autospec
 
 from openpyxl import load_workbook
 
+from address_processing.address_decider import AddressDecider
+from address_processing.address_processor import AddressProcessor
+from address_processing.geocoder import Geocoder
+from domain.geocoded_address import GeocodedAddress
 from excel_io.excel_output_writer import ExcelOutputWriter
 from excel_io.excel_result_gateway import ExcelResultGateway
 from services.input_reader import InputReader
 from services.needed_zones import NeededZones
 from services.needed_zones_calculator import NeededZonesCalculator
 from services.needes_zones_workfloy import NeededZonesWorkflow
+from services.person_route_service import PersonRouteService
 from services.result_gateway import ResultGateway
 from transport_route.route_deciding.route_picker_expensive import MostExpensiveRoutePicker
 from domain.person import Person
-from transport_route.route_load.route import Route, Station
+from transport_route.route_load.route import GeocodedRoute, Station
 from transport_route.route_load.route_gateway import RouteGateway
 from transport_route.route_load.route_loader import RouteLoader
 from zone_extraction.zone_assembler import ZoneAssembler
@@ -88,12 +93,22 @@ class NeededZonesWorkflowTests(unittest.TestCase):
         self.reader.read_input.return_value = [person]
         route_gateway = create_autospec(RouteGateway, instance=True)
         extractor = create_autospec(ZoneExtractor, instance=True)
-        route_gateway.get_possible_routes.return_value = [
-            Route("A", "B", [Station("Stop", 47.0, 8.0)]),
+        geocoder = create_autospec(Geocoder, instance=True)
+        decider = create_autospec(AddressDecider, instance=True)
+        home = GeocodedAddress("Home", 47.0, 8.0)
+        office = GeocodedAddress("Office", 47.1, 8.1)
+        alternative = GeocodedAddress("Alternative home", 47.3, 8.3)
+        geocoder.search.side_effect = [[alternative, home], [office]]
+        decider.decide.return_value = home
+        address_processor = AddressProcessor(geocoder, decider)
+        route_gateway.get_possible_geo_routes.return_value = [
+            GeocodedRoute(home, office, [Station("Stop", 47.0, 8.0)]),
         ]
         extractor.extract_zone.return_value = [110, 120]
         calculator = NeededZonesCalculator(
-            RouteLoader(route_gateway), ZoneAssembler(extractor), MostExpensiveRoutePicker()
+            PersonRouteService(address_processor, RouteLoader(route_gateway)),
+            ZoneAssembler(extractor),
+            MostExpensiveRoutePicker(),
         )
 
         with tempfile.TemporaryDirectory() as directory:
@@ -106,6 +121,8 @@ class NeededZonesWorkflowTests(unittest.TestCase):
             finally:
                 workbook.close()
             self.assertEqual(rows[1], ("Alice", "Home", "Office", "110, 120"))
+        decider.decide.assert_called_once_with("Alice", "Home", [alternative, home])
+        route_gateway.get_possible_geo_routes.assert_called_once_with(home, office)
 
 
 if __name__ == "__main__":
