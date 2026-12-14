@@ -2,7 +2,7 @@
 
 from address_processing.address_processor import AddressProcessor
 from domain.person import Person
-from transport_route.route_load.route_loader import GeoDestinationRoutes, RouteLoader
+from transport_route.route_load.route_loader import DestinationRouteGroup, RouteLoader
 
 
 class PersonRouteService:
@@ -11,6 +11,6 @@ class PersonRouteService:
         self.address_processor = address_processor
         self.route_loader = route_loader
 
-    def load_routes(self, person: Person) -> list[GeoDestinationRoutes]:
+    def load_routes(self, person: Person) -> list[DestinationRouteGroup]:
         geocoded_person = self.address_processor.process_person(person)
         return self.route_loader.load_geo_routes(geocoded_person)

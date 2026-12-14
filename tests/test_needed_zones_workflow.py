@@ -101,7 +101,7 @@ class NeededZonesWorkflowTests(unittest.TestCase):
         geocoder.search.side_effect = [[alternative, home], [office]]
         decider.decide.return_value = home
         address_processor = AddressProcessor(geocoder, decider)
-        route_gateway.get_possible_geo_routes.return_value = [
+        route_gateway.get_possible_routes.return_value = [
             GeocodedRoute(home, office, [Station("Stop", 47.0, 8.0)]),
         ]
         extractor.extract_zone.return_value = [110, 120]
@@ -122,7 +122,7 @@ class NeededZonesWorkflowTests(unittest.TestCase):
                 workbook.close()
             self.assertEqual(rows[1], ("Alice", "Home", "Office", "110, 120"))
         decider.decide.assert_called_once_with("Alice", "Home", [alternative, home])
-        route_gateway.get_possible_geo_routes.assert_called_once_with(home, office)
+        route_gateway.get_possible_routes.assert_called_once_with(home, office)
 
 
 if __name__ == "__main__":

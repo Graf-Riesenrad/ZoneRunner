@@ -15,7 +15,16 @@ class OpendataRouteGateway(RouteGateway):
     def __init__(self):
         self.session = requests.Session()
 
-    def get_possible_routes(self, start: str, destination: str) -> list[Route]:
+    def get_possible_routes(self, start: GeocodedAddress, destination: GeocodedAddress) -> list[GeocodedRoute]:
+        start_coordinates = f"{start.latitude},{start.longitude}"
+        destination_coordinates = f"{destination.latitude},{destination.longitude}"
+        routes = self._get_possible_routes(start_coordinates, destination_coordinates)
+        return [
+            GeocodedRoute(start=start, end=destination, stations=route.stations)
+            for route in routes
+        ]
+
+    def _get_possible_routes(self, start: str, destination: str) -> list[Route]:
         params = {
             "from": start,
             "to": destination,
@@ -79,12 +88,3 @@ class OpendataRouteGateway(RouteGateway):
             latitude=float(latitude),
             longitude=float(longitude)
         )
-
-    def get_possible_geo_routes(self, start: GeocodedAddress, destination: GeocodedAddress) -> list[GeocodedRoute]:
-        start_coordinates = f"{start.latitude},{start.longitude}"
-        destination_coordinates = f"{destination.latitude},{destination.longitude}"
-        routes = self.get_possible_routes(start_coordinates, destination_coordinates)
-        return [
-            GeocodedRoute(start=start, end=destination, stations=route.stations)
-            for route in routes
-        ]

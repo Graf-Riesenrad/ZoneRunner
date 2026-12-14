@@ -9,7 +9,7 @@ from domain.person import Person
 from services.person_route_service import PersonRouteService
 from transport_route.route_load.route import GeocodedRoute
 from transport_route.route_load.route_gateway import RouteGatewayError
-from transport_route.route_load.route_loader import GeoDestinationRoutes, RouteLoader
+from transport_route.route_load.route_loader import DestinationRouteGroup, RouteLoader
 
 
 class PersonRouteServiceTests(unittest.TestCase):
@@ -24,7 +24,7 @@ class PersonRouteServiceTests(unittest.TestCase):
         self.address_processor.process_person.return_value = self.geocoded_person
 
     def test_loads_routes_for_the_geocoded_person(self):
-        routes = [GeoDestinationRoutes(
+        routes = [DestinationRouteGroup(
             self.office, [GeocodedRoute(self.home, self.office, [])]
         )]
         self.route_loader.load_geo_routes.return_value = routes

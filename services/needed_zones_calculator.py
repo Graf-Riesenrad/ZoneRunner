@@ -3,7 +3,7 @@ from services.person_route_service import PersonRouteService
 from transport_route.route_deciding.route_picker import RoutePicker
 from transport_route.route_deciding.zoned_route import ZonedRoute
 from domain.person import Person
-from transport_route.route_load.route_loader import GeoDestinationRoutes
+from transport_route.route_load.route_loader import DestinationRouteGroup
 from zone_extraction.zone_assembler import ZoneAssembler
 
 
@@ -23,7 +23,7 @@ class NeededZonesCalculator:
             zone_packages.append(zones)
         return NeededZones(person, zone_packages)
 
-    def _select_zones(self, group: GeoDestinationRoutes) -> list[int]:
+    def _select_zones(self, group: DestinationRouteGroup) -> list[int]:
         if not group.routes:
             raise ValueError(f"No routes found for destination {group.destination.address!r}")
 

@@ -20,7 +20,7 @@ from transport_route.route_deciding.zoned_route import ZonedRoute
 from domain.person import Person
 from transport_route.route_load.route import GeocodedRoute, Station
 from transport_route.route_load.route_gateway import RouteGateway, RouteGatewayError
-from transport_route.route_load.route_loader import GeoDestinationRoutes, RouteLoader
+from transport_route.route_load.route_loader import DestinationRouteGroup, RouteLoader
 from zone_extraction.zone_assembler import ZoneAssembler, ZoneAssemblyError
 from zone_extraction.zone_extractor import ZoneExtractor
 
@@ -51,7 +51,7 @@ class NeededZonesCalculatorTests(unittest.TestCase):
                 [self.office, self.office, self.school, self.office], stations
             )
         ]
-        self.gateway.get_possible_geo_routes.side_effect = [
+        self.gateway.get_possible_routes.side_effect = [
             routes[:2], [routes[2]], [routes[3]],
         ]
         self.extractor.extract_zone.side_effect = [[110], [110, 120], [130], [140]]
@@ -62,7 +62,7 @@ class NeededZonesCalculatorTests(unittest.TestCase):
         self.assertIs(result.person, person)
         self.assertEqual(result.zone_packages, [[110, 120], [130], [140]])
         self.address_processor.process_person.assert_called_once_with(person)
-        self.assertEqual(self.gateway.get_possible_geo_routes.call_args_list, [
+        self.assertEqual(self.gateway.get_possible_routes.call_args_list, [
             call(self.home, self.office), call(self.home, self.school), call(self.home, self.office),
         ])
         self.assertEqual(
@@ -77,7 +77,7 @@ class NeededZonesCalculatorTests(unittest.TestCase):
         person = Person("Person", "Home", ["Office"])
         first = GeocodedRoute(self.home, self.office, [])
         second = GeocodedRoute(self.home, self.office, [Station("Alternative", 47.0, 8.0)])
-        route_service.load_routes.return_value = [GeoDestinationRoutes(self.office, [first, second])]
+        route_service.load_routes.return_value = [DestinationRouteGroup(self.office, [first, second])]
         assembler.assemble_geocoded_zones.side_effect = [[110], [110, 120]]
         picker.pick.side_effect = lambda candidates: candidates[0]
         calculator = NeededZonesCalculator(route_service, assembler, picker)
@@ -98,11 +98,11 @@ class NeededZonesCalculatorTests(unittest.TestCase):
         calculator = NeededZonesCalculator(self.route_service, self.assembler, MostExpensiveRoutePicker())
 
         self.assertEqual(calculator.calculate(person), NeededZones(person, []))
-        self.gateway.get_possible_geo_routes.assert_not_called()
+        self.gateway.get_possible_routes.assert_not_called()
         self.extractor.extract_zone.assert_not_called()
 
     def test_missing_routes_raise_error_identifying_destination(self):
-        self.gateway.get_possible_geo_routes.return_value = []
+        self.gateway.get_possible_routes.return_value = []
         calculator = NeededZonesCalculator(self.route_service, self.assembler, MostExpensiveRoutePicker())
 
         with self.assertRaisesRegex(ValueError, "Office"):
@@ -114,13 +114,13 @@ class NeededZonesCalculatorTests(unittest.TestCase):
         person = Person("Person", "Home", ["Office"])
         calculator = NeededZonesCalculator(self.route_service, self.assembler, MostExpensiveRoutePicker())
         gateway_error = RouteGatewayError("Route lookup failed")
-        self.gateway.get_possible_geo_routes.side_effect = gateway_error
+        self.gateway.get_possible_routes.side_effect = gateway_error
         with self.assertRaises(RouteGatewayError) as caught:
             calculator.calculate(person)
         self.assertIs(caught.exception, gateway_error)
 
-        self.gateway.get_possible_geo_routes.side_effect = None
-        self.gateway.get_possible_geo_routes.return_value = [GeocodedRoute(self.home, self.office, [])]
+        self.gateway.get_possible_routes.side_effect = None
+        self.gateway.get_possible_routes.return_value = [GeocodedRoute(self.home, self.office, [])]
         with self.assertRaises(ZoneAssemblyError):
             calculator.calculate(person)
 
@@ -133,12 +133,12 @@ class NeededZonesCalculatorTests(unittest.TestCase):
             calculator.calculate(Person("Person", "Home", ["Office"]))
 
         self.assertIs(caught.exception, error)
-        self.gateway.get_possible_geo_routes.assert_not_called()
+        self.gateway.get_possible_routes.assert_not_called()
 
     def test_selected_zones_can_be_saved_by_result_gateway(self):
         person = Person("Person", "Home", ["Office"])
         station = Station("Stop", 47.0, 8.0)
-        self.gateway.get_possible_geo_routes.return_value = [
+        self.gateway.get_possible_routes.return_value = [
             GeocodedRoute(self.home, self.office, [station])
         ]
         self.extractor.extract_zone.return_value = [110, 120]

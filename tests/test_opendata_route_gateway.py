@@ -21,6 +21,8 @@ def connection(stops):
 class OpendataRouteGatewayTests(unittest.TestCase):
     def setUp(self):
         self.gateway = OpendataRouteGateway()
+        self.start = GeocodedAddress("Home", 47.0, 8.0)
+        self.destination = GeocodedAddress("Work", 47.1, 8.1)
         self.response = Mock()
         self.request = patch.object(
             self.gateway.session, "get", return_value=self.response
@@ -35,11 +37,11 @@ class OpendataRouteGatewayTests(unittest.TestCase):
         result["sections"].insert(0, {"journey": None})
         self.response.json.return_value = {"connections": [result]}
 
-        routes = self.gateway.get_possible_routes("A", "B")
+        routes = self.gateway.get_possible_routes(self.start, self.destination)
 
         self.get.assert_called_once_with(
             self.gateway.BASE_URL,
-            params={"from": "A", "to": "B", "limit": 10},
+            params={"from": "47.0,8.0", "to": "47.1,8.1", "limit": 10},
             timeout=15,
         )
         self.response.raise_for_status.assert_called_once_with()
@@ -62,7 +64,7 @@ class OpendataRouteGatewayTests(unittest.TestCase):
                     self.get.side_effect = error
 
                 with self.assertRaises(RouteGatewayError) as caught:
-                    self.gateway.get_possible_routes("A", "B")
+                    self.gateway.get_possible_routes(self.start, self.destination)
                 self.assertIs(caught.exception.__cause__, error)
 
     def test_missing_station_or_coordinates_fail_instead_of_skipping(self):
@@ -79,13 +81,13 @@ class OpendataRouteGatewayTests(unittest.TestCase):
                     "connections": [connection([valid_stop, {"station": station}])]
                 }
                 with self.assertRaises(RouteGatewayError):
-                    self.gateway.get_possible_routes("A", "B")
+                    self.gateway.get_possible_routes(self.start, self.destination)
 
     def test_invalid_json_and_missing_pass_list_fail(self):
         with self.subTest("invalid JSON"):
             self.response.json.side_effect = ValueError("invalid JSON")
             with self.assertRaises(RouteGatewayError) as caught:
-                self.gateway.get_possible_routes("A", "B")
+                self.gateway.get_possible_routes(self.start, self.destination)
             self.assertIsInstance(caught.exception.__cause__, ValueError)
 
         with self.subTest("missing pass list"):
@@ -94,7 +96,7 @@ class OpendataRouteGatewayTests(unittest.TestCase):
             result["sections"][0]["journey"].pop("passList")
             self.response.json.return_value = {"connections": [result]}
             with self.assertRaises(RouteGatewayError) as caught:
-                self.gateway.get_possible_routes("A", "B")
+                self.gateway.get_possible_routes(self.start, self.destination)
             self.assertIsInstance(caught.exception.__cause__, KeyError)
 
     def test_geo_routes_use_coordinates_and_keep_requested_addresses(self):
@@ -103,7 +105,7 @@ class OpendataRouteGatewayTests(unittest.TestCase):
         stop = {"station": {"name": "Stop", "coordinate": {"x": 47.0, "y": 8.5}}}
         self.response.json.return_value = {"connections": [connection([stop]), connection([])]}
 
-        routes = self.gateway.get_possible_geo_routes(start, destination)
+        routes = self.gateway.get_possible_routes(start, destination)
 
         self.get.assert_called_once_with(
             self.gateway.BASE_URL,
@@ -121,18 +123,18 @@ class OpendataRouteGatewayTests(unittest.TestCase):
         start = GeocodedAddress("Home", 47.0, 8.0)
         destination = GeocodedAddress("Work", 47.1, 8.1)
         self.response.json.return_value = {"connections": []}
-        self.assertEqual(self.gateway.get_possible_geo_routes(start, destination), [])
+        self.assertEqual(self.gateway.get_possible_routes(start, destination), [])
 
         error = requests.Timeout("timeout")
         self.get.side_effect = error
         with self.assertRaises(RouteGatewayError) as caught:
-            self.gateway.get_possible_geo_routes(start, destination)
+            self.gateway.get_possible_routes(start, destination)
         self.assertIs(caught.exception.__cause__, error)
 
         self.get.side_effect = None
         self.response.json.return_value = {"connections": [connection([{"station": None}])]}
         with self.assertRaises(RouteGatewayError):
-            self.gateway.get_possible_geo_routes(start, destination)
+            self.gateway.get_possible_routes(start, destination)
 
 
 if __name__ == "__main__":

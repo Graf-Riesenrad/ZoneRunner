@@ -53,7 +53,7 @@ flowchart TD
 
 ## Current route-loading change
 
-`PersonRouteService` geocodes a person and uses `RouteLoader` to retrieve one `GeoDestinationRoutes` group per requested destination, in input order. Groups remain present when no routes are found, and repeated destinations are kept separately. Geocoded route endpoints retain the selected addresses.
+`PersonRouteService` geocodes a person and uses `RouteLoader` to retrieve one `DestinationRouteGroup` per requested destination, in input order. Groups remain present when no routes are found, and repeated destinations are kept separately. Geocoded route endpoints retain the selected addresses.
 
 `NeededZonesCalculator` assembles zones for every candidate in each group and uses the injected `RoutePicker` to select one route per destination. It returns `NeededZones` in destination order and raises an error if a destination has no routes.
 
