@@ -1,7 +1,6 @@
-
 from domain.geocoded_address import GeocodedAddress
 from transport_route.route_load.route_gateway import RouteGateway, RouteGatewayError
-from transport_route.route_load.route import Route, Station, GeocodedRoute
+from transport_route.route_load.route import Station, GeocodedRoute
 
 import requests
 
@@ -18,13 +17,13 @@ class OpendataRouteGateway(RouteGateway):
     def get_possible_routes(self, start: GeocodedAddress, destination: GeocodedAddress) -> list[GeocodedRoute]:
         start_coordinates = f"{start.latitude},{start.longitude}"
         destination_coordinates = f"{destination.latitude},{destination.longitude}"
-        routes = self._get_possible_routes(start_coordinates, destination_coordinates)
+        station_lists = self._get_station_lists(start_coordinates, destination_coordinates)
         return [
-            GeocodedRoute(start=start, end=destination, stations=route.stations)
-            for route in routes
+            GeocodedRoute(start=start, end=destination, stations=stations)
+            for stations in station_lists
         ]
 
-    def _get_possible_routes(self, start: str, destination: str) -> list[Route]:
+    def _get_station_lists(self, start: str, destination: str) -> list[list[Station]]:
         params = {
             "from": start,
             "to": destination,
@@ -44,13 +43,13 @@ class OpendataRouteGateway(RouteGateway):
         try:
             data = response.json()
             return [
-                self._parse_route(connection)
+                self._parse_stations(connection)
                 for connection in data["connections"]
             ]
         except (KeyError, TypeError, ValueError) as exc:
             raise RouteGatewayError("Invalid route response") from exc
 
-    def _parse_route(self, connection: dict) -> Route:
+    def _parse_stations(self, connection: dict) -> list[Station]:
         stations = []
 
         for section in connection["sections"]:
@@ -61,11 +60,19 @@ class OpendataRouteGateway(RouteGateway):
             for stop in journey["passList"]:
                 stations.append(self._parse_station(stop))
 
-        return Route(
-            start=connection["from"]["station"]["name"],
-            end=connection["to"]["station"]["name"],
-            stations=stations
-        )
+        self._validate_endpoints(connection)
+        return stations
+
+    @staticmethod
+    def _validate_endpoints(connection: dict) -> None:
+        for endpoint in ("from", "to"):
+            value = connection
+            for key in (endpoint, "station", "name"):
+                if not isinstance(value, dict):
+                    raise TypeError(f"Invalid route endpoint: {endpoint}")
+                if key not in value:
+                    raise KeyError(key)
+                value = value[key]
 
     @staticmethod
     def _parse_station(stop: dict) -> Station:

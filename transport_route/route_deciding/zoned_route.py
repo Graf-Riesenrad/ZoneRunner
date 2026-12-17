@@ -3,10 +3,10 @@
 
 from dataclasses import dataclass
 
-from transport_route.route_load.route import GeocodedRoute, Route
+from transport_route.route_load.route import GeocodedRoute
 
 
 @dataclass
 class ZonedRoute:
-    route: Route | GeocodedRoute
+    route: GeocodedRoute
     zones: list[int]

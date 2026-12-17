@@ -1,6 +1,6 @@
 
 
-from transport_route.route_load.route import GeocodedRoute, Route, Station
+from transport_route.route_load.route import GeocodedRoute, Station
 
 from .zone_extractor import ZoneExtractionError, ZoneExtractor
 
@@ -13,9 +13,6 @@ class ZoneAssembler:
 
     def __init__(self, zone_extractor: ZoneExtractor):
         self.zone_extractor = zone_extractor
-
-    def assemble_zones(self, route: Route) -> list[int]:
-        return self._assemble_station_zones(route.stations)
 
     def assemble_geocoded_zones(self, geocoded_route: GeocodedRoute) -> list[int]:
         return self._assemble_station_zones(geocoded_route.stations)

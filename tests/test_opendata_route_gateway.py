@@ -99,6 +99,29 @@ class OpendataRouteGatewayTests(unittest.TestCase):
                 self.gateway.get_possible_routes(self.start, self.destination)
             self.assertIsInstance(caught.exception.__cause__, KeyError)
 
+    def test_missing_endpoint_fails(self):
+        for endpoint in ("from", "to"):
+            with self.subTest(endpoint=endpoint):
+                result = connection([])
+                del result[endpoint]
+                self.response.json.return_value = {"connections": [result]}
+
+                with self.assertRaises(RouteGatewayError) as caught:
+                    self.gateway.get_possible_routes(self.start, self.destination)
+                self.assertIsInstance(caught.exception.__cause__, KeyError)
+
+    def test_invalid_endpoint_station_fails(self):
+        for endpoint in ("from", "to"):
+            for station, cause in (({}, KeyError), (None, TypeError)):
+                with self.subTest(endpoint=endpoint, station=station):
+                    result = connection([])
+                    result[endpoint] = {"station": station}
+                    self.response.json.return_value = {"connections": [result]}
+
+                    with self.assertRaises(RouteGatewayError) as caught:
+                        self.gateway.get_possible_routes(self.start, self.destination)
+                    self.assertIsInstance(caught.exception.__cause__, cause)
+
     def test_geo_routes_use_coordinates_and_keep_requested_addresses(self):
         start = GeocodedAddress("Home", 0.0, 8.5)
         destination = GeocodedAddress("Work", 47.2, 8.6)

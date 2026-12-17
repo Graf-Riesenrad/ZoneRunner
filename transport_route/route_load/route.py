@@ -11,13 +11,6 @@ class Station:
     latitude: float
     longitude: float
 
-
-@dataclass
-class Route:
-    start: str
-    end: str
-    stations: list[Station]
-
 @dataclass
 class GeocodedRoute:
     start: GeocodedAddress

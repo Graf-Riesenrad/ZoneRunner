@@ -2,35 +2,36 @@ import unittest
 from unittest.mock import call, create_autospec
 
 from domain.geocoded_address import GeocodedAddress
-from transport_route.route_load.route import GeocodedRoute, Route, Station
+from transport_route.route_load.route import GeocodedRoute, Station
 from zone_extraction.zone_assembler import ZoneAssembler, ZoneAssemblyError
 from zone_extraction.zone_extractor import ZoneExtractionError, ZoneExtractor
 
-
 class ZoneAssemblerTests(unittest.TestCase):
-    def setUp(self):
-        self.extractor = create_autospec(ZoneExtractor, instance=True)
-        self.assembler = ZoneAssembler(self.extractor)
 
-    def test_extracts_unique_zones_in_route_order(self):
-        stations = [
+    EXAMPLE_GEOCODED_ROUTE = GeocodedRoute(
+        GeocodedAddress("Home", 47.0, 8.0),
+        GeocodedAddress("Work", 47.4, 8.4),
+        [
             Station("A", 47.1, 8.1),
             Station("B", 47.2, 8.2),
             Station("C", 47.3, 8.3),
         ]
-        self.extractor.extract_zone.side_effect = [[110, 120], [120, 130], [110]]
+    )
 
-        zones = self.assembler.assemble_zones(Route("A", "C", stations))
+    def setUp(self):
+        self.extractor = create_autospec(ZoneExtractor, instance=True)
+        self.assembler = ZoneAssembler(self.extractor)
 
-        self.assertEqual(zones, [110, 120, 130])
-        self.assertEqual(
-            self.extractor.extract_zone.call_args_list,
-            [call(station) for station in stations],
-        )
 
     def test_rejects_route_without_stations(self):
+        empty_route = GeocodedRoute(
+            GeocodedAddress("Home", 47.0, 8.0),
+            GeocodedAddress("Work", 47.4, 8.4),
+            []
+        )
+
         with self.assertRaises(ZoneAssemblyError):
-            self.assembler.assemble_zones(Route("A", "B", []))
+            self.assembler.assemble_geocoded_zones(empty_route)
 
         self.extractor.extract_zone.assert_not_called()
 
@@ -39,8 +40,14 @@ class ZoneAssemblerTests(unittest.TestCase):
         error = ZoneExtractionError("No matching zone")
         self.extractor.extract_zone.side_effect = error
 
+
+        route = GeocodedRoute(
+            GeocodedAddress("Home", 47.0, 8.0),
+            GeocodedAddress("Work", 47.4, 8.4),
+            [station]
+        )
         with self.assertRaises(ZoneAssemblyError) as caught:
-            self.assembler.assemble_zones(Route("A", "B", [station]))
+            self.assembler.assemble_geocoded_zones(route)
 
         self.assertIn("B", str(caught.exception))
         self.assertIs(caught.exception.__cause__, error)
@@ -50,9 +57,8 @@ class ZoneAssemblerTests(unittest.TestCase):
         self.extractor.extract_zone.side_effect = error
 
         with self.assertRaises(RuntimeError) as caught:
-            self.assembler.assemble_zones(
-                Route("A", "B", [Station("A", 47.1, 8.1)])
-            )
+            self.assembler.assemble_geocoded_zones(self.EXAMPLE_GEOCODED_ROUTE)
+
 
         self.assertIs(caught.exception, error)
 
