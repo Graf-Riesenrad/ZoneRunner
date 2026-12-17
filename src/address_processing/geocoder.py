@@ -2,7 +2,7 @@
 from abc import ABC
 from abc import abstractmethod
 
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 
 
 class AddressNotFoundError(LookupError):
@@ -12,6 +12,6 @@ class AddressNotFoundError(LookupError):
 class Geocoder(ABC):
 
     @abstractmethod
-    def search(self, address: str) -> list[GeocodedAddress]:
+    def search(self, address: str) -> list[AddressLocation]:
         """Return address candidates, or raise AddressNotFoundError if none exist."""
         raise NotImplementedError()

@@ -1,6 +1,6 @@
 import unittest
 
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 from transport_route.route_deciding.route_picker_expensive import MostExpensiveRoutePicker
 from transport_route.route_deciding.zoned_route import ZonedRoute
 from transport_route.route_load.route import GeocodedRoute
@@ -9,8 +9,8 @@ from transport_route.route_load.route import GeocodedRoute
 class MostExpensiveRoutePickerTests(unittest.TestCase):
     def setUp(self):
         self.picker = MostExpensiveRoutePicker()
-        self.start = GeocodedAddress("A", 47.0, 8.0)
-        self.end = GeocodedAddress("B", 47.1, 8.1)
+        self.start = AddressLocation("A", 47.0, 8.0)
+        self.end = AddressLocation("B", 47.1, 8.1)
 
     def test_selects_route_with_most_distinct_zones(self):
         repeated_zones = ZonedRoute(GeocodedRoute(self.start, self.end, []), [110, 110, 110])

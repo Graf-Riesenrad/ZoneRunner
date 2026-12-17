@@ -12,5 +12,5 @@ class PersonRouteService:
         self.route_loader = route_loader
 
     def load_routes(self, person: Person) -> list[DestinationRouteGroup]:
-        geocoded_person = self.address_processor.process_person(person)
-        return self.route_loader.load_geo_routes(geocoded_person)
+        person_with_locations = self.address_processor.process_person(person)
+        return self.route_loader.load_geo_routes(person_with_locations)

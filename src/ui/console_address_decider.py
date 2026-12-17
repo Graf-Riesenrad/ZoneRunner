@@ -1,11 +1,11 @@
 from address_processing.address_decider import AddressDecider, AddressSelectionCancelled
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 
 
 class ConsoleAddressDecider(AddressDecider):
     def decide(
-        self, person_name: str, address: str, candidates: list[GeocodedAddress]
-    ) -> GeocodedAddress:
+        self, person_name: str, address: str, candidates: list[AddressLocation]
+    ) -> AddressLocation:
         if not candidates:
             raise ValueError("At least one address candidate is required")
 

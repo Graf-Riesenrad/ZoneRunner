@@ -1,4 +1,8 @@
 {
+    "python.envFile": "${workspaceFolder}/.vscode/python.env",
+    "python.analysis.extraPaths": [
+        "./src"
+    ],
     "python.testing.unittestArgs": [
         "-v",
         "-s",

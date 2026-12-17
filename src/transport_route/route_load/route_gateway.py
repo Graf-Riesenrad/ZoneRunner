@@ -3,7 +3,7 @@ from abc import ABC, abstractmethod
 
 from abc import ABC
 
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 
 from .route import GeocodedRoute
 
@@ -15,5 +15,5 @@ class RouteGatewayError(Exception):
 class RouteGateway(ABC):
 
     @abstractmethod
-    def get_possible_routes(self, start: GeocodedAddress, destination: GeocodedAddress) -> list[GeocodedRoute]:
+    def get_possible_routes(self, start: AddressLocation, destination: AddressLocation) -> list[GeocodedRoute]:
         pass

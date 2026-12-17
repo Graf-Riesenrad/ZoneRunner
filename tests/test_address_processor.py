@@ -4,8 +4,8 @@ from unittest.mock import call, create_autospec
 from address_processing.address_decider import AddressDecider, AddressSelectionCancelled
 from address_processing.address_processor import AddressProcessor
 from address_processing.geocoder import AddressNotFoundError, Geocoder
-from domain.geocoded_address import GeocodedAddress
-from domain.geocoded_person import GeocodedPerson
+from domain.address_location import AddressLocation
+from domain.person_with_locations import PersonWithLocations
 from domain.person import Person
 
 
@@ -14,9 +14,9 @@ class AddressProcessorTests(unittest.TestCase):
         self.geocoder = create_autospec(Geocoder, instance=True)
         self.decider = create_autospec(AddressDecider, instance=True)
         self.processor = AddressProcessor(self.geocoder, self.decider)
-        self.home = GeocodedAddress("Home", 47.0, 8.0)
-        self.first = GeocodedAddress("First", 47.1, 8.1)
-        self.second = GeocodedAddress("Second", 47.2, 8.2)
+        self.home = AddressLocation("Home", 47.0, 8.0)
+        self.first = AddressLocation("First", 47.1, 8.1)
+        self.second = AddressLocation("Second", 47.2, 8.2)
 
     def test_processes_person_and_preserves_destination_order(self):
         self.geocoder.search.side_effect = [
@@ -26,7 +26,7 @@ class AddressProcessorTests(unittest.TestCase):
 
         result = self.processor.process_person(Person("Name", "Home", ["Work", "School"]))
 
-        self.assertEqual(result, GeocodedPerson("Name", self.home, [self.second, self.first]))
+        self.assertEqual(result, PersonWithLocations("Name", self.home, [self.second, self.first]))
         self.assertEqual(self.geocoder.search.call_args_list, [
             call("Home"), call("Work"), call("School")
         ])

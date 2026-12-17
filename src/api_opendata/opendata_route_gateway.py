@@ -1,4 +1,4 @@
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 from transport_route.route_load.route_gateway import RouteGateway, RouteGatewayError
 from transport_route.route_load.route import Station, GeocodedRoute
 
@@ -14,7 +14,7 @@ class OpendataRouteGateway(RouteGateway):
     def __init__(self):
         self.session = requests.Session()
 
-    def get_possible_routes(self, start: GeocodedAddress, destination: GeocodedAddress) -> list[GeocodedRoute]:
+    def get_possible_routes(self, start: AddressLocation, destination: AddressLocation) -> list[GeocodedRoute]:
         start_coordinates = f"{start.latitude},{start.longitude}"
         destination_coordinates = f"{destination.latitude},{destination.longitude}"
         station_lists = self._get_station_lists(start_coordinates, destination_coordinates)

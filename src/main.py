@@ -20,7 +20,7 @@ from ui.console_address_decider import ConsoleAddressDecider
 from zone_extraction.zone_assembler import ZoneAssembler
 
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_INPUT_FILE = PROJECT_ROOT / "Input.xlsx"
 DEFAULT_OUTPUT_FILE = PROJECT_ROOT / "Output.xlsx"
 DEFAULT_ZONES_FILE = PROJECT_ROOT / "gps_data" / "tarifzonen.gpkg"

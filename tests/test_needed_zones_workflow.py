@@ -8,7 +8,7 @@ from openpyxl import load_workbook
 from address_processing.address_decider import AddressDecider
 from address_processing.address_processor import AddressProcessor
 from address_processing.geocoder import Geocoder
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 from excel_io.excel_output_writer import ExcelOutputWriter
 from excel_io.excel_result_gateway import ExcelResultGateway
 from services.input_reader import InputReader
@@ -95,9 +95,9 @@ class NeededZonesWorkflowTests(unittest.TestCase):
         extractor = create_autospec(ZoneExtractor, instance=True)
         geocoder = create_autospec(Geocoder, instance=True)
         decider = create_autospec(AddressDecider, instance=True)
-        home = GeocodedAddress("Home", 47.0, 8.0)
-        office = GeocodedAddress("Office", 47.1, 8.1)
-        alternative = GeocodedAddress("Alternative home", 47.3, 8.3)
+        home = AddressLocation("Home", 47.0, 8.0)
+        office = AddressLocation("Office", 47.1, 8.1)
+        alternative = AddressLocation("Alternative home", 47.3, 8.3)
         geocoder.search.side_effect = [[alternative, home], [office]]
         decider.decide.return_value = home
         address_processor = AddressProcessor(geocoder, decider)

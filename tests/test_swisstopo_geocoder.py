@@ -6,7 +6,7 @@ import requests
 from address_processing.geocoder import AddressNotFoundError, Geocoder
 from api_geoadmin.swisstopo_address_adapter import SwisstopoAddressAdapter
 from api_geoadmin.swisstopo_geocoder import SwisstopoGeocoder
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 
 
 class SwisstopoGeocoderTests(unittest.TestCase):
@@ -34,8 +34,8 @@ class SwisstopoGeocoderTests(unittest.TestCase):
         ]}
 
         self.assertEqual(self.geocoder.search("Main"), [
-            GeocodedAddress("Main 1", 47.1, 8.1),
-            GeocodedAddress("Main 2", 47.2, 8.2),
+            AddressLocation("Main 1", 47.1, 8.1),
+            AddressLocation("Main 2", 47.2, 8.2),
         ])
         self.assertEqual(self.get.call_args.kwargs["params"]["searchText"], "Main")
 

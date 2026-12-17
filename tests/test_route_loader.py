@@ -1,8 +1,8 @@
 import unittest
 from unittest.mock import Mock, call
 
-from domain.geocoded_address import GeocodedAddress
-from domain.geocoded_person import GeocodedPerson
+from domain.address_location import AddressLocation
+from domain.person_with_locations import PersonWithLocations
 from transport_route.route_load.route import GeocodedRoute
 from transport_route.route_load.route_gateway import RouteGateway, RouteGatewayError
 from transport_route.route_load.route_loader import DestinationRouteGroup, RouteLoader
@@ -14,13 +14,13 @@ class RouteLoaderTests(unittest.TestCase):
         self.loader = RouteLoader(self.gateway)
 
     def test_geo_routes_group_destinations_including_repeats_and_empty_results(self):
-        home = GeocodedAddress("Home", 47.0, 8.0)
-        office = GeocodedAddress("Office", 47.1, 8.1)
-        school = GeocodedAddress("School", 47.2, 8.2)
+        home = AddressLocation("Home", 47.0, 8.0)
+        office = AddressLocation("Office", 47.1, 8.1)
+        school = AddressLocation("School", 47.2, 8.2)
         first_route = GeocodedRoute(home, office, [])
         second_route = GeocodedRoute(home, office, [])
         self.gateway.get_possible_routes.side_effect = [[first_route], [], [second_route]]
-        person = GeocodedPerson("Person", home, [office, school, office])
+        person = PersonWithLocations("Person", home, [office, school, office])
 
         result = self.loader.load_geo_routes(person)
 
@@ -36,18 +36,18 @@ class RouteLoaderTests(unittest.TestCase):
         ])
 
     def test_geo_routes_with_no_destinations_do_not_call_gateway(self):
-        home = GeocodedAddress("Home", 47.0, 8.0)
-        self.assertEqual(self.loader.load_geo_routes(GeocodedPerson("Person", home, [])), [])
+        home = AddressLocation("Home", 47.0, 8.0)
+        self.assertEqual(self.loader.load_geo_routes(PersonWithLocations("Person", home, [])), [])
         self.gateway.get_possible_routes.assert_not_called()
 
     def test_geo_route_gateway_failure_propagates(self):
-        home = GeocodedAddress("Home", 47.0, 8.0)
-        office = GeocodedAddress("Office", 47.1, 8.1)
+        home = AddressLocation("Home", 47.0, 8.0)
+        office = AddressLocation("Office", 47.1, 8.1)
         error = RouteGatewayError("Route lookup failed")
         self.gateway.get_possible_routes.side_effect = error
 
         with self.assertRaises(RouteGatewayError) as caught:
-            self.loader.load_geo_routes(GeocodedPerson("Person", home, [office]))
+            self.loader.load_geo_routes(PersonWithLocations("Person", home, [office]))
 
         self.assertIs(caught.exception, error)
 

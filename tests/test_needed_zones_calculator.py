@@ -7,8 +7,8 @@ from openpyxl import load_workbook
 
 from address_processing.address_processor import AddressProcessor
 from address_processing.geocoder import AddressNotFoundError
-from domain.geocoded_address import GeocodedAddress
-from domain.geocoded_person import GeocodedPerson
+from domain.address_location import AddressLocation
+from domain.person_with_locations import PersonWithLocations
 from excel_io.excel_output_writer import ExcelOutputWriter
 from excel_io.excel_result_gateway import ExcelResultGateway
 from services.needed_zones import NeededZones
@@ -30,11 +30,11 @@ class NeededZonesCalculatorTests(unittest.TestCase):
         self.gateway = create_autospec(RouteGateway, instance=True)
         self.extractor = create_autospec(ZoneExtractor, instance=True)
         self.address_processor = create_autospec(AddressProcessor, instance=True)
-        self.home = GeocodedAddress("Home", 47.0, 8.0)
-        self.office = GeocodedAddress("Office", 47.1, 8.1)
-        self.school = GeocodedAddress("School", 47.2, 8.2)
+        self.home = AddressLocation("Home", 47.0, 8.0)
+        self.office = AddressLocation("Office", 47.1, 8.1)
+        self.school = AddressLocation("School", 47.2, 8.2)
         self.addresses = {"Home": self.home, "Office": self.office, "School": self.school}
-        self.address_processor.process_person.side_effect = lambda person: GeocodedPerson(
+        self.address_processor.process_person.side_effect = lambda person: PersonWithLocations(
             person.name, self.addresses[person.address],
             [self.addresses[destination] for destination in person.destinations],
         )

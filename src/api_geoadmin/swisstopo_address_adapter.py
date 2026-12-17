@@ -3,7 +3,7 @@ import re
 
 import requests
 
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 
 
 class SwisstopoAddressAdapter:
@@ -17,7 +17,7 @@ class SwisstopoAddressAdapter:
     def __init__(self):
         self.session = requests.Session()
 
-    def search(self, address: str) -> list[GeocodedAddress]:
+    def search(self, address: str) -> list[AddressLocation]:
         params = {
             "searchText": address,
             "type": "locations",
@@ -34,7 +34,7 @@ class SwisstopoAddressAdapter:
         return self._parse_results(response.json()["results"])
 
     @staticmethod
-    def _parse_results(items: list[dict]) -> list[GeocodedAddress]:
+    def _parse_results(items: list[dict]) -> list[AddressLocation]:
         results = []
         for item in items:
             attrs = item.get("attrs", {})
@@ -48,7 +48,7 @@ class SwisstopoAddressAdapter:
 
             label = attrs.get("label", "")
             results.append(
-                GeocodedAddress(
+                AddressLocation(
                     address=html.unescape(re.sub(r"<[^>]+>", "", label)),
                     latitude=float(latitude),
                     longitude=float(longitude),

@@ -3,8 +3,8 @@ from unittest.mock import create_autospec
 
 from address_processing.address_processor import AddressProcessor
 from address_processing.geocoder import AddressNotFoundError
-from domain.geocoded_address import GeocodedAddress
-from domain.geocoded_person import GeocodedPerson
+from domain.address_location import AddressLocation
+from domain.person_with_locations import PersonWithLocations
 from domain.person import Person
 from services.person_route_service import PersonRouteService
 from transport_route.route_load.route import GeocodedRoute
@@ -18,12 +18,12 @@ class PersonRouteServiceTests(unittest.TestCase):
         self.route_loader = create_autospec(RouteLoader, instance=True)
         self.service = PersonRouteService(self.address_processor, self.route_loader)
         self.person = Person("Person", "Home", ["Office"])
-        self.home = GeocodedAddress("Home", 47.0, 8.0)
-        self.office = GeocodedAddress("Office", 47.1, 8.1)
-        self.geocoded_person = GeocodedPerson("Person", self.home, [self.office])
-        self.address_processor.process_person.return_value = self.geocoded_person
+        self.home = AddressLocation("Home", 47.0, 8.0)
+        self.office = AddressLocation("Office", 47.1, 8.1)
+        self.person_with_locations = PersonWithLocations("Person", self.home, [self.office])
+        self.address_processor.process_person.return_value = self.person_with_locations
 
-    def test_loads_routes_for_the_geocoded_person(self):
+    def test_loads_routes_for_the_person_with_locations(self):
         routes = [DestinationRouteGroup(
             self.office, [GeocodedRoute(self.home, self.office, [])]
         )]
@@ -32,7 +32,7 @@ class PersonRouteServiceTests(unittest.TestCase):
         result = self.service.load_routes(self.person)
 
         self.address_processor.process_person.assert_called_once_with(self.person)
-        self.route_loader.load_geo_routes.assert_called_once_with(self.geocoded_person)
+        self.route_loader.load_geo_routes.assert_called_once_with(self.person_with_locations)
         self.assertIs(result, routes)
 
     def test_address_processing_error_propagates_without_loading_routes(self):
@@ -53,7 +53,7 @@ class PersonRouteServiceTests(unittest.TestCase):
             self.service.load_routes(self.person)
 
         self.assertIs(caught.exception, error)
-        self.route_loader.load_geo_routes.assert_called_once_with(self.geocoded_person)
+        self.route_loader.load_geo_routes.assert_called_once_with(self.person_with_locations)
 
 
 if __name__ == "__main__":

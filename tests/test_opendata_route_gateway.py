@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 import requests
 
 from api_opendata.opendata_route_gateway import OpendataRouteGateway
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 from transport_route.route_load.route import GeocodedRoute, Station
 from transport_route.route_load.route_gateway import RouteGatewayError
 
@@ -21,8 +21,8 @@ def connection(stops):
 class OpendataRouteGatewayTests(unittest.TestCase):
     def setUp(self):
         self.gateway = OpendataRouteGateway()
-        self.start = GeocodedAddress("Home", 47.0, 8.0)
-        self.destination = GeocodedAddress("Work", 47.1, 8.1)
+        self.start = AddressLocation("Home", 47.0, 8.0)
+        self.destination = AddressLocation("Work", 47.1, 8.1)
         self.response = Mock()
         self.request = patch.object(
             self.gateway.session, "get", return_value=self.response
@@ -123,8 +123,8 @@ class OpendataRouteGatewayTests(unittest.TestCase):
                     self.assertIsInstance(caught.exception.__cause__, cause)
 
     def test_geo_routes_use_coordinates_and_keep_requested_addresses(self):
-        start = GeocodedAddress("Home", 0.0, 8.5)
-        destination = GeocodedAddress("Work", 47.2, 8.6)
+        start = AddressLocation("Home", 0.0, 8.5)
+        destination = AddressLocation("Work", 47.2, 8.6)
         stop = {"station": {"name": "Stop", "coordinate": {"x": 47.0, "y": 8.5}}}
         self.response.json.return_value = {"connections": [connection([stop]), connection([])]}
 
@@ -143,8 +143,8 @@ class OpendataRouteGatewayTests(unittest.TestCase):
         self.assertIs(routes[0].end, destination)
 
     def test_geo_routes_propagate_empty_results_and_gateway_errors(self):
-        start = GeocodedAddress("Home", 47.0, 8.0)
-        destination = GeocodedAddress("Work", 47.1, 8.1)
+        start = AddressLocation("Home", 47.0, 8.0)
+        destination = AddressLocation("Work", 47.1, 8.1)
         self.response.json.return_value = {"connections": []}
         self.assertEqual(self.gateway.get_possible_routes(start, destination), [])
 

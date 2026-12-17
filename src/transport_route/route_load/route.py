@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from domain.geocoded_address import GeocodedAddress
+from domain.address_location import AddressLocation
 
 
 @dataclass
@@ -13,6 +13,6 @@ class Station:
 
 @dataclass
 class GeocodedRoute:
-    start: GeocodedAddress
-    end: GeocodedAddress
+    start: AddressLocation
+    end: AddressLocation
     stations: list[Station]
