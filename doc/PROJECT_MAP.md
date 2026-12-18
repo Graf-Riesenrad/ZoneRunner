@@ -57,3 +57,5 @@ flowchart LR
 ```
 
 Install dependencies from `requirements.txt`, then install the project in editable mode with `python -m pip install -e .`. Run the app with `python -m main`.
+
+On Windows, install the project dependencies and PyInstaller in `.env-build`, then run `build_win.bat` from the repository root to build the console application and copy the tariff-zone data into `dist\ZoneRunner`. PyInstaller prompts before replacing an existing distribution folder; replacing it deletes files stored there, including workbooks.

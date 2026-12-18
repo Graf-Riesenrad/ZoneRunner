@@ -1,3 +1,6 @@
+import builtins
+import io
+import runpy
 import unittest
 from pathlib import Path
 from unittest.mock import DEFAULT, patch
@@ -67,6 +70,66 @@ class CreateWorkflowTests(unittest.TestCase):
         self.assertIs(
             workflow.zones_calc, mocks["NeededZonesCalculator"].return_value
         )
+
+
+class ConsoleEntryPointTests(unittest.TestCase):
+    def test_success_reports_completion_and_waits(self):
+        with (
+            patch("gpkg_zone_extraction.gpkg_zone_adapter.GpkgZoneAdapter"),
+            patch("services.needes_zones_workfloy.NeededZonesWorkflow.run") as run,
+            patch("builtins.input") as wait,
+            patch("sys.stdout", new_callable=io.StringIO) as output,
+        ):
+            runpy.run_path(main.__file__, run_name="__main__")
+
+        run.assert_called_once_with()
+        self.assertIn("Finished successfully.", output.getvalue())
+        wait.assert_called_once_with("Press Enter to exit...")
+
+    def test_workflow_failure_reports_error_waits_and_exits_with_failure(self):
+        with (
+            patch("gpkg_zone_extraction.gpkg_zone_adapter.GpkgZoneAdapter"),
+            patch(
+                "services.needes_zones_workfloy.NeededZonesWorkflow.run",
+                side_effect=RuntimeError("workflow failed"),
+            ),
+            patch("builtins.input") as wait,
+            patch("sys.stdout", new_callable=io.StringIO) as output,
+            self.assertRaises(SystemExit) as exit_error,
+        ):
+            runpy.run_path(main.__file__, run_name="__main__")
+
+        self.assertEqual(exit_error.exception.code, 1)
+        self.assertIn("RuntimeError: workflow failed", output.getvalue())
+        self.assertNotIn("Finished successfully.", output.getvalue())
+        wait.assert_called_once_with("Press Enter to exit...")
+
+    def test_startup_import_failure_reports_error_and_waits(self):
+        original_import = builtins.__import__
+
+        def fail_import(name, *args, **kwargs):
+            if name == "address_processing.address_processor":
+                raise ImportError("startup failed")
+            return original_import(name, *args, **kwargs)
+
+        with (
+            patch("builtins.__import__", side_effect=fail_import),
+            patch("builtins.input") as wait,
+            patch("sys.stdout", new_callable=io.StringIO) as output,
+            self.assertRaises(SystemExit) as exit_error,
+        ):
+            runpy.run_path(main.__file__, run_name="__main__")
+
+        self.assertEqual(exit_error.exception.code, 1)
+        self.assertIn("ImportError: startup failed", output.getvalue())
+        wait.assert_called_once_with("Press Enter to exit...")
+
+    def test_wait_handles_closed_standard_input(self):
+        with (
+            patch("builtins.input", side_effect=EOFError),
+            patch("sys.stdout", new_callable=io.StringIO),
+        ):
+            main.wait_for_exit()
 
 
 if __name__ == "__main__":
